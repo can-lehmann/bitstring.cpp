@@ -133,6 +133,14 @@ int main(int argc, char** argv) {
     unittest_assert(a.to_string() == "5'b1110");
   });
 
+  suite.test("fill").run([]() {
+    BitString2 a(5);
+    a.fill(true);
+    unittest_assert(a.to_string() == "5'b11111");
+    a.fill(false);
+    unittest_assert(a.to_string() == "5'b0");
+  });
+
   suite.test("any").run([]() {
     unittest_assert(BitString2(5, 0b10101).any(0, 5) == true);
     unittest_assert(BitString2(5, 0b10101).any(1, 3) == true);

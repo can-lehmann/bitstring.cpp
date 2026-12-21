@@ -189,6 +189,12 @@ namespace bitstring {
       }
     }
 
+    void fill(bool value) {
+      for (size_t it = 0; it < limbs(); it++) {
+        data()[it] = value ? ~(Limb)0 : 0;
+      }
+    }
+
     void set(size_t offset, size_t width, bool value) {
       assert(offset + width <= this->width());
       if (width == 0) {
@@ -786,6 +792,15 @@ namespace bitstring {
         case Bit4::One: a_val().set(index, true); b_val().set(index, false); break;
         case Bit4::Z: a_val().set(index, false); b_val().set(index, true); break;
         case Bit4::X: a_val().set(index, true); b_val().set(index, true); break;
+      }
+    }
+
+    void fill(Bit4 value) {
+      switch (value) {
+        case Bit4::Zero: a_val().fill(false); b_val().fill(false); break;
+        case Bit4::One: a_val().fill(true); b_val().fill(false); break;
+        case Bit4::Z: a_val().fill(false); b_val().fill(true); break;
+        case Bit4::X: a_val().fill(true); b_val().fill(true); break;
       }
     }
 
