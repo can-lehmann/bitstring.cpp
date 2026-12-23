@@ -32,7 +32,7 @@ int main(int argc, char** argv) {
     unittest_assert(BitString4(std::vector<Bit4>(129, Bit4::Z)) == BitString4::fully(Bit4::Z, 129));
   });
 
-  suite.test("set bitstring").run([]() {
+  suite.test("set_bitstring").run([]() {
     BitString4 a("11111");
     a.set(1, BitString4("0xz"));
     unittest_assert(a == BitString4("10xz1"));
