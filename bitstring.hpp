@@ -212,6 +212,22 @@ namespace bitstring {
       }
     }
 
+    template <class OtherSelf>
+    void set(size_t offset, const BitStringBase2<OtherSelf>& other) {
+      assert(offset + other.width() <= width());
+      size_t inner_offset = offset % LIMB_WIDTH;
+      size_t outer_offset = offset / LIMB_WIDTH;
+      for (size_t it = 0; it < other.limbs(); it++) {
+        Limb limb = other.masked_limb_with(it, false);
+        Limb mask = mask_lo(other.width() - it * LIMB_WIDTH);
+        Limb* target = data() + outer_offset + it;
+        target[0] = (target[0] & ~(mask << inner_offset)) | (limb << inner_offset);
+        if (Limb hi_mask = bitstring::shl(0, mask, inner_offset)) {
+          target[1] = (target[1] & ~hi_mask) | bitstring::shl(0, limb, inner_offset);
+        }
+      }
+    }
+
     bool any(size_t offset, size_t width) const {
       assert(offset + width <= this->width());
       if (width == 0) {
@@ -793,6 +809,13 @@ namespace bitstring {
         case Bit4::Z: a_val().set(index, false); b_val().set(index, true); break;
         case Bit4::X: a_val().set(index, true); b_val().set(index, true); break;
       }
+    }
+
+    template <class OtherSelf>
+    void set(size_t offset, const BitStringBase4<OtherSelf>& other) {
+      assert(offset + other.width() <= width());
+      a_val().set(offset, other.a_val());
+      b_val().set(offset, other.b_val());
     }
 
     void fill(Bit4 value) {
