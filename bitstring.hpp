@@ -212,7 +212,6 @@ namespace bitstring {
       }
     }
 
-    // other must not be a view that overlaps the overwritten bits
     template <class OtherSelf>
     void set(size_t offset, const BitStringBase2<OtherSelf>& other) {
       assert(offset + other.width() <= width());
@@ -812,7 +811,6 @@ namespace bitstring {
       }
     }
 
-    // other must not be a view that overlaps the overwritten bits
     template <class OtherSelf>
     void set(size_t offset, const BitStringBase4<OtherSelf>& other) {
       assert(offset + other.width() <= width());
