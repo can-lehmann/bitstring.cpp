@@ -18,6 +18,10 @@
 
 using namespace bitstring;
 
+static bool get_bit(const Limb* data, size_t index) {
+  return (data[index / 64] >> (index % 64)) & 1;
+}
+
 int main() {
   unittest::Suite suite;
 
@@ -25,6 +29,40 @@ int main() {
     BitString2 a(100);
     BitString2 b(100);
     unittest_assert(a == b);
+  });
+
+  suite.test("set").run([]() {
+    // The source has garbage above every tested width, which must be ignored.
+    const Limb src[] = {0x0123456789abcdef, 0xfedcba9876543210, 0xa5a5a5a55a5a5a5a};
+    const Limb fill[] = {0xf0f0a5a5c3c39696, 0x123456789abcdef0, 0x0f1e2d3c4b5a6978};
+
+    for (size_t dst_width : {0, 1, 63, 64, 65, 128, 130, 192}) {
+      for (size_t width = 0; width <= dst_width; width++) {
+        for (size_t offset = 0; offset + width <= dst_width; offset++) {
+          BitString2 dst(dst_width);
+          dst.set(0, BitStringView2(fill, dst_width));
+          dst.set(offset, BitStringView2(src, width));
+
+          for (size_t i = 0; i < dst.limbs() * 64; i++) {
+            bool expected = i < dst_width && get_bit(fill, i);
+            if (i >= offset && i < offset + width) {
+              expected = get_bit(src, i - offset);
+            }
+            unittest_assert(get_bit(dst.data(), i) == expected);
+          }
+        }
+      }
+    }
+  });
+
+  suite.test("set BitString2").run([]() {
+    const Limb value = 0xa7;
+    BitString2 src(8);
+    src.set(0, BitStringView2(&value, 8));
+    BitString2 dst(100);
+    dst.set(60, src);
+    unittest_assert(dst.data()[0] == value << 60);
+    unittest_assert(dst.data()[1] == value >> 4);
   });
 
   return suite.finish();

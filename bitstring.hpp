@@ -15,6 +15,8 @@
 // limitations under the License.
 
 #include <inttypes.h>
+#include <algorithm>
+#include <cassert>
 #include <sstream>
 
 #define always_inline inline __attribute__((always_inline))
@@ -22,13 +24,27 @@
 namespace bitstring {
   using Limb = uint64_t;
 
+  inline void set_bits(Limb* dst, size_t offset, const Limb* src, size_t width) {
+    size_t shift = offset % 64;
+    dst += offset / 64;
+    for (size_t i = 0; i * 64 < width; i++) {
+      size_t count = std::min<size_t>(width - i * 64, 64);
+      Limb mask = ~Limb(0) >> (64 - count);
+      Limb value = src[i] & mask;
+      dst[i] = (dst[i] & ~(mask << shift)) | (value << shift);
+      if (shift + count > 64) {
+        dst[i + 1] = (dst[i + 1] & ~(mask >> (64 - shift))) | (value >> (64 - shift));
+      }
+    }
+  }
+
   template <class Self>
   class BitStringBase2 {
-  private:
-    always_inline const Limb* data() const { return static_cast<const Self*>(this)->data(); }
-    always_inline size_t width() const { return static_cast<const Self*>(this)->width(); }
   public:
     BitStringBase2() {}
+
+    always_inline const Limb* data() const { return static_cast<const Self*>(this)->data(); }
+    always_inline size_t width() const { return static_cast<const Self*>(this)->width(); }
 
     always_inline size_t limbs() const {
       return (width() + 63) / 64;
@@ -54,6 +70,14 @@ namespace bitstring {
       Limb* ptr;
       uint64_t small;
     } _data;
+
+    always_inline Limb* mutable_data() {
+      if (_width <= 64) {
+        return &_data.small;
+      } else {
+        return _data.ptr;
+      }
+    }
   public:
     BitString2() {}
     BitString2(size_t width): _width(width) {
@@ -106,6 +130,12 @@ namespace bitstring {
 
     always_inline size_t width() const { return _width; }
 
+    // other must not be a view that overlaps the overwritten bits
+    template <class Other>
+    void set(size_t offset, const BitStringBase2<Other>& other) {
+      assert(offset <= _width && other.width() <= _width - offset);
+      set_bits(mutable_data(), offset, other.data(), other.width());
+    }
   };
 
   class BitStringView2 final: public BitStringBase2<BitStringView2> {
@@ -127,11 +157,11 @@ namespace bitstring {
 
   template <class Self>
   class BitStringBase4 {
-  private:
-    always_inline ABVal<const Limb*> data() const { return static_cast<const Self*>(this)->data(); }
-    always_inline size_t width() const { return static_cast<const Self*>(this)->width(); }
   public:
     BitStringBase4() {}
+
+    always_inline ABVal<const Limb*> data() const { return static_cast<const Self*>(this)->data(); }
+    always_inline size_t width() const { return static_cast<const Self*>(this)->width(); }
 
     always_inline size_t limbs() const {
       return (width() + 63) / 64;
@@ -168,6 +198,14 @@ namespace bitstring {
       ABVal<Limb*> ptr;
       ABVal<Limb> small;
     } _data;
+
+    always_inline ABVal<Limb*> mutable_data() {
+      if (_width <= 64) {
+        return {&_data.small.a, &_data.small.b};
+      } else {
+        return _data.ptr;
+      }
+    }
   public:
     BitString4() {}
     BitString4(size_t width): _width(width) {
@@ -221,6 +259,16 @@ namespace bitstring {
     }
 
     always_inline size_t width() const { return _width; }
+
+    // other must not be a view that overlaps the overwritten bits
+    template <class Other>
+    void set(size_t offset, const BitStringBase4<Other>& other) {
+      assert(offset <= _width && other.width() <= _width - offset);
+      ABVal<Limb*> dst = mutable_data();
+      ABVal<const Limb*> src = other.data();
+      set_bits(dst.a, offset, src.a, other.width());
+      set_bits(dst.b, offset, src.b, other.width());
+    }
   };
 
   class BitStringView4 final: public BitStringBase4<BitStringView4> {
