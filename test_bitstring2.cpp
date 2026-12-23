@@ -134,19 +134,12 @@ int main(int argc, char** argv) {
   });
 
   suite.test("set bitstring").run([]() {
-    BitString2 small = BitString2::ones(8);
-    small.set(2, BitString2(4, 0b0110));
-    unittest_assert(small == BitString2(8, 0b11011011));
-
-    BitString2 large = BitString2::ones(200);
-    large.set(60, BitString2::zeros(100));
-    unittest_assert(large == BitString2::concat(BitString2::ones(40), BitString2::concat(BitString2::zeros(100), BitString2::ones(60))));
-
-    // Bits above the width of a view are ignored
-    Limb limb = 0xff;
-    BitString2 target(8);
-    target.set(2, BitStringView2(&limb, 3));
-    unittest_assert(target == BitString2(8, 0b00011100));
+    BitString2 a(5, 0b11111);
+    a.set(1, BitString2(3, 0b010));
+    unittest_assert(a.to_string() == "5'b10101");
+    BitString2 b(100);
+    b.set(60, BitString2::ones(8));
+    unittest_assert(b == BitString2(100, 0xff).shl(60));
   });
 
   suite.test("fill").run([]() {

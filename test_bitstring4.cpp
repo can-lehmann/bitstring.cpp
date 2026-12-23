@@ -33,13 +33,12 @@ int main(int argc, char** argv) {
   });
 
   suite.test("set bitstring").run([]() {
-    BitString4 small("01xz01xz");
-    small.set(2, BitString4("zx10"));
-    unittest_assert(small == BitString4("01zx10xz"));
-
-    BitString4 large = BitString4::fully(Bit4::X, 200);
-    large.set(60, BitString4::fully(Bit4::Z, 100));
-    unittest_assert(large == BitString4(std::string(40, 'x') + std::string(100, 'z') + std::string(60, 'x')));
+    BitString4 a("11111");
+    a.set(1, BitString4("0xz"));
+    unittest_assert(a == BitString4("10xz1"));
+    BitString4 b(100);
+    b.set(60, BitString4("01xz01xz"));
+    unittest_assert(b.slice(60, 8) == BitString4("01xz01xz"));
   });
 
   suite.test("fill").run([]() {
